@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Tool Cost Manager | AI月額費用を可視化・診断</title>
+  <meta name="description" content="ChatGPT・Claude・Midjourneyなど、複数のAIツール月額を一覧化。使っていない無駄も見える化。無料診断ツール。">
+
+  <!-- OGP -->
+  <meta property="og:title" content="AI Tool Cost Manager | AI月額費用を可視化・診断">
+  <meta property="og:description" content="81%の人が複数AIツールを利用。あなたは月いくら払ってる？無料で診断。">
+  <meta property="og:image" content="https://techio-code.github.io/ai-cost-manager/ogp.png">
+  <meta property="og:url" content="https://techio-code.github.io/ai-cost-manager/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AI Tool Cost Manager">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@techio_code">
+  <meta name="twitter:title" content="AI Tool Cost Manager | AI月額費用を可視化・診断">
+  <meta name="twitter:description" content="81%の人が複数AIツールを利用。あなたは月いくら払ってる？無料で診断。">
+  <meta name="twitter:image" content="https://techio-code.github.io/ai-cost-manager/ogp.png">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "AI Tool Cost Manager",
+    "description": "複数のAIツール月額費用を一覧化・診断する無料ツール",
+    "url": "https://techio-code.github.io/ai-cost-manager/",
+    "applicationCategory": "UtilityApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" }
+  }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== CSS Variables (DESIGN.md準拠) ===== */
+    :root {
+      --color-primary: #6C63FF;
+      --color-secondary: #FBA32A;
+      --color-accent: #00D4AA;
+      --color-error: #FF5252;
+      --color-warning: #FBA32A;
+      --color-dark: #1A1A2E;
+      --color-light: #F8F9FF;
+      --color-text-primary: #2D2D2D;
+      --color-text-secondary: #888888;
+      --color-white: #ffffff;
+      --color-border: #D0D0D0;
+
+      /* Category colors (仕様書§4準拠) */
+      --cat-llm: #6C63FF;
+      --cat-image: #FBA32A;
+      --cat-video: #00D4AA;
+      --cat-code: #5B9BD5;
+      --cat-productivity: #888888;
+
+      --font-sans: 'Noto Sans JP', sans-serif;
+
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+      --space-2xl: 48px;
+      --space-3xl: 64px;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-full: 100px;
+
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.08);
+      --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    /* ===== Reset ===== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-light);
+      color: var(--color-text-primary);
+      font-size: 16px;
+      line-height: 1.8;
+      min-height: 100vh;
+    }
+
+    /* ===== Layout ===== */
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 var(--space-md);
+    }
+
+    /* ===== Header ===== */
+    .site-header {
+      background: var(--color-white);
+      border-bottom: 1px solid rgba(108, 99, 255, 0.1);
+      padding: var(--space-md) 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .site-logo {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-primary);
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+    }
+
+    .logo-catch {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      font-weight: 400;
+    }
+
+    .header-save-indicator {
+      font-size: 12px;
+      color: var(--color-accent);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .header-save-indicator.visible {
+      opacity: 1;
+    }
+
+    .save-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-accent);
+    }
+
+    /* ===== Warning Banner ===== */
+    .warning-banner {
+      display: none;
+      background: linear-gradient(135deg, #FF5252, #FF7043);
+      color: var(--color-white);
+      padding: var(--space-md) var(--space-lg);
+      text-align: center;
+      font-weight: 600;
+      font-size: 15px;
+      animation: slideDown 0.4s ease;
+    }
+
+    .warning-banner.visible {
+      display: block;
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* ===== Summary Bar ===== */
+    .summary-bar {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin: var(--space-lg) 0;
+      box-shadow: var(--shadow-card);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-md);
+    }
+
+    .summary-item {
+      text-align: center;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      font-weight: 400;
+      margin-bottom: var(--space-xs);
+    }
+
+    .summary-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      line-height: 1.2;
+      transition: all 0.3s ease;
+    }
+
+    .summary-value.highlight {
+      color: var(--color-primary);
+      font-size: 28px;
+    }
+
+    .summary-value.danger {
+      color: var(--color-error);
+    }
+
+    .summary-sub {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ===== Preset Section ===== */
+    .preset-section {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin-bottom: var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .section-title::before {
+      content: '';
+      display: block;
+      width: 3px;
+      height: 18px;
+      background: var(--color-primary);
+      border-radius: 2px;
+    }
+
+    .preset-description {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      margin-bottom: var(--space-md);
+    }
+
+    .preset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .preset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-light);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-family: var(--font-sans);
+      color: var(--color-text-primary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 36px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      background: rgba(108, 99, 255, 0.05);
+      transform: translateY(-1px);
+    }
+
+    .preset-btn.added {
+      background: rgba(0, 212, 170, 0.1);
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    .preset-price {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+    }
+
+    /* ===== Form Section ===== */
+    .form-section {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .form-field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+
+    .form-label .required {
+      color: var(--color-error);
+      margin-left: 2px;
+    }
+
+    .form-input,
+    .form-select {
+      height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--color-border);
+      font-size: 15px;
+      font-family: var(--font-sans);
+      color: var(--color-text-primary);
+      background: var(--color-white);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .form-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    .form-input:focus,
+    .form-select:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.15);
+    }
+
+    .form-input::placeholder {
+      color: var(--color-text-secondary);
+    }
+
+    .form-textarea {
+      min-height: 72px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--color-border);
+      font-size: 15px;
+      font-family: var(--font-sans);
+      color: var(--color-text-primary);
+      resize: vertical;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+      line-height: 1.6;
+    }
+
+    .form-textarea:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.15);
+    }
+
+    .form-hint {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+    }
+
+    .frequency-group {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .frequency-option {
+      display: none;
+    }
+
+    .frequency-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--color-border);
+      font-size: 13px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex: 1;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    .frequency-label:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+
+    .frequency-option:checked + .frequency-label {
+      border-color: var(--color-primary);
+      background: rgba(108, 99, 255, 0.08);
+      color: var(--color-primary);
+    }
+
+    .frequency-option[value="rarely"]:checked + .frequency-label {
+      border-color: var(--color-error);
+      background: rgba(255, 82, 82, 0.08);
+      color: var(--color-error);
+    }
+
+    .form-error {
+      font-size: 12px;
+      color: var(--color-error);
+      display: none;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    .btn-submit {
+      width: 100%;
+      height: 52px;
+      background: var(--color-primary);
+      color: var(--color-white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-top: var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+    }
+
+    .btn-submit:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(108, 99, 255, 0.3);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0);
+    }
+
+    /* ===== Category Bar ===== */
+    .category-section {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .category-bars {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .category-row {
+      display: grid;
+      grid-template-columns: 100px 1fr 80px;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .category-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .category-bar-track {
+      height: 8px;
+      background: #F0F0F0;
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .category-bar-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      width: 0%;
+    }
+
+    .category-amount {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      text-align: right;
+    }
+
+    .category-empty {
+      text-align: center;
+      padding: var(--space-lg);
+      color: var(--color-text-secondary);
+      font-size: 14px;
+    }
+
+    /* ===== Waste Diagnosis ===== */
+    .waste-section {
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      background: var(--color-white);
+      box-shadow: var(--shadow-card);
+    }
+
+    .waste-alert {
+      background: rgba(255, 82, 82, 0.05);
+      border: 1.5px solid rgba(255, 82, 82, 0.2);
+      border-radius: var(--radius-sm);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .waste-alert.hidden {
+      display: none;
+    }
+
+    .waste-icon {
+      font-size: 24px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .waste-text-area {
+      flex: 1;
+    }
+
+    .waste-headline {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--color-error);
+      margin-bottom: var(--space-xs);
+    }
+
+    .waste-detail {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      line-height: 1.6;
+    }
+
+    .waste-amount-big {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--color-error);
+      line-height: 1.2;
+    }
+
+    .waste-no-problem {
+      background: rgba(0, 212, 170, 0.05);
+      border: 1.5px solid rgba(0, 212, 170, 0.2);
+      border-radius: var(--radius-sm);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      font-size: 14px;
+      color: var(--color-accent);
+      font-weight: 600;
+    }
+
+    .waste-no-problem.hidden {
+      display: none;
+    }
+
+    /* ===== Tool List ===== */
+    .tools-section {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .tools-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .tool-card {
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      transition: all 0.2s ease;
+      animation: fadeInCard 0.3s ease;
+    }
+
+    .tool-card:hover {
+      border-color: rgba(108, 99, 255, 0.3);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .tool-card.waste {
+      border-color: rgba(255, 82, 82, 0.4);
+      background: rgba(255, 82, 82, 0.02);
+    }
+
+    @keyframes fadeInCard {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tool-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tool-name-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-xs);
+    }
+
+    .tool-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      word-break: break-word;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-cat {
+      color: var(--color-white);
+    }
+
+    .badge-freq {
+      border: 1.5px solid currentColor;
+      background: transparent;
+    }
+
+    .badge-freq.daily { color: var(--color-accent); }
+    .badge-freq.weekly { color: var(--color-primary); }
+    .badge-freq.sometimes { color: var(--color-warning); }
+    .badge-freq.rarely { color: var(--color-error); }
+
+    .tool-memo {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .tool-price-area {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .tool-price {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      line-height: 1.2;
+    }
+
+    .tool-price-sub {
+      font-size: 11px;
+      color: var(--color-text-secondary);
+    }
+
+    .tool-actions {
+      display: flex;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+      justify-content: flex-end;
+    }
+
+    .btn-edit,
+    .btn-delete {
+      height: 32px;
+      min-width: 56px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1.5px solid;
+    }
+
+    .btn-edit {
+      background: transparent;
+      color: var(--color-primary);
+      border-color: var(--color-primary);
+    }
+
+    .btn-edit:hover {
+      background: rgba(108, 99, 255, 0.08);
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--color-error);
+      border-color: var(--color-error);
+    }
+
+    .btn-delete:hover {
+      background: rgba(255, 82, 82, 0.08);
+    }
+
+    /* ===== Edit Modal ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+    }
+
+    .modal-overlay.visible {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: fadeInModal 0.2s ease;
+    }
+
+    @keyframes fadeInModal {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin-bottom: var(--space-lg);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+
+    .btn-cancel {
+      flex: 1;
+      height: 44px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-cancel:hover {
+      border-color: var(--color-text-secondary);
+    }
+
+    .btn-save {
+      flex: 2;
+      height: 44px;
+      background: var(--color-primary);
+      color: var(--color-white);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-save:hover {
+      filter: brightness(1.1);
+    }
+
+    /* ===== Share Section ===== */
+    .share-section {
+      background: var(--color-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .share-buttons {
+      display: flex;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .btn-share {
+      flex: 1;
+      min-width: 140px;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+    }
+
+    .btn-share-image {
+      background: var(--color-primary);
+      color: var(--color-white);
+    }
+
+    .btn-share-image:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+
+    .btn-share-x {
+      background: #000000;
+      color: var(--color-white);
+    }
+
+    .btn-share-x:hover {
+      background: #333333;
+      transform: translateY(-2px);
+    }
+
+    .btn-copy-text {
+      background: transparent;
+      color: var(--color-primary);
+      border: 1.5px solid var(--color-primary);
+    }
+
+    .btn-copy-text:hover {
+      background: rgba(108, 99, 255, 0.08);
+    }
+
+    .copy-toast {
+      position: fixed;
+      bottom: var(--space-xl);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--color-dark);
+      color: var(--color-white);
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--radius-full);
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      z-index: 300;
+      white-space: nowrap;
+    }
+
+    .copy-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ===== Reset Section ===== */
+    .reset-section {
+      text-align: center;
+      padding: var(--space-md) 0;
+      margin-bottom: var(--space-lg);
+    }
+
+    .btn-reset {
+      background: transparent;
+      border: none;
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      text-decoration: underline;
+      transition: color 0.2s ease;
+    }
+
+    .btn-reset:hover {
+      color: var(--color-error);
+    }
+
+    /* ===== Empty State ===== */
+    .tools-empty {
+      text-align: center;
+      padding: var(--space-2xl) var(--space-lg);
+      color: var(--color-text-secondary);
+    }
+
+    .tools-empty-icon {
+      font-size: 48px;
+      margin-bottom: var(--space-md);
+    }
+
+    .tools-empty-text {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ===== Footer ===== */
+    .site-footer {
+      background: var(--color-white);
+      border-top: 1px solid var(--color-border);
+      padding: var(--space-xl) 0;
+      text-align: center;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-lg);
+      margin-bottom: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .footer-link {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .footer-link:hover {
+      color: var(--color-primary);
+    }
+
+    .footer-credit {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+
+    /* ===== Hidden Canvas ===== */
+    #shareCanvas {
+      display: none;
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 640px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .summary-value.highlight {
+        font-size: 22px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-field.full-width {
+        grid-column: 1;
+      }
+
+      .frequency-group {
+        gap: var(--space-xs);
+      }
+
+      .frequency-label {
+        font-size: 12px;
+        padding: 0 var(--space-sm);
+        min-width: 60px;
+      }
+
+      .category-row {
+        grid-template-columns: 90px 1fr 70px;
+      }
+
+      .share-buttons {
+        flex-direction: column;
+      }
+
+      .btn-share {
+        width: 100%;
+      }
+
+      .tool-card {
+        flex-direction: column;
+      }
+
+      .tool-price-area {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .logo-title {
+        font-size: 15px;
+      }
+
+      .summary-value {
+        font-size: 20px;
+      }
+
+      .summary-value.highlight {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Warning Banner -->
+<div class="warning-banner" id="warningBanner" role="alert" aria-live="polite">
+  月額3万円超え！解約候補 <span id="warningWasteAmount"></span> 分のAIツールが無駄になっている可能性があります
+</div>
+
+<!-- Header -->
+<header class="site-header">
+  <div class="container">
+    <div class="header-inner">
+      <div class="site-logo">
+        <span class="logo-title">AI Tool Cost Manager</span>
+        <span class="logo-catch">あなたのAI費用、全部見えてる？</span>
+      </div>
+      <div class="header-save-indicator" id="saveIndicator" aria-live="polite">
+        <span class="save-dot"></span>
+        <span>保存済み</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <!-- Summary Bar -->
+    <section class="summary-bar" aria-label="費用サマリー">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="summary-label">月額合計</div>
+          <div class="summary-value highlight" id="totalMonthly" aria-live="polite">¥0</div>
+          <div class="summary-sub" id="perDayCost">1日あたり ¥0</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">年額換算</div>
+          <div class="summary-value" id="totalYearly" aria-live="polite">¥0</div>
+          <div class="summary-sub">年間コスト</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">ツール数</div>
+          <div class="summary-value" id="toolCount" aria-live="polite">0本</div>
+          <div class="summary-sub">登録済み</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-label">無駄認定</div>
+          <div class="summary-value danger" id="wasteSummary" aria-live="polite">¥0</div>
+          <div class="summary-sub">ほぼ未使用</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preset Section -->
+    <section class="preset-section" aria-labelledby="presetTitle">
+      <h2 class="section-title" id="presetTitle">プリセット登録</h2>
+      <p class="preset-description">人気のAIツールをワンクリックで追加できます。料金は目安です（実際の料金に合わせて編集してください）。</p>
+      <div class="preset-list" id="presetList" role="list">
+        <!-- Preset buttons rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Form Section -->
+    <section class="form-section" aria-labelledby="formTitle">
+      <h2 class="section-title" id="formTitle">ツールを追加</h2>
+      <form id="toolForm" novalidate>
+        <div class="form-grid">
+
+          <div class="form-field">
+            <label class="form-label" for="toolName">
+              ツール名<span class="required" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="text"
+              id="toolName"
+              class="form-input"
+              placeholder="例: ChatGPT Plus"
+              maxlength="50"
+              autocomplete="off"
+              aria-required="true"
+            >
+            <span class="form-error" id="toolNameError" role="alert"></span>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="toolPrice">
+              月額料金（円）<span class="required" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="number"
+              id="toolPrice"
+              class="form-input"
+              placeholder="例: 3000"
+              min="0"
+              max="999999"
+              inputmode="numeric"
+              aria-required="true"
+            >
+            <span class="form-error" id="toolPriceError" role="alert"></span>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="toolCategory">
+              カテゴリ<span class="required" aria-hidden="true">*</span>
+            </label>
+            <select id="toolCategory" class="form-select" aria-required="true">
+              <option value="">選択してください</option>
+              <option value="llm">LLM / チャット</option>
+              <option value="image">画像生成</option>
+              <option value="video">動画・音声</option>
+              <option value="code">コーディング</option>
+              <option value="productivity">生産性・その他</option>
+            </select>
+            <span class="form-error" id="toolCategoryError" role="alert"></span>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="toolFreqGroup">
+              使用頻度<span class="required" aria-hidden="true">*</span>
+            </label>
+            <div class="frequency-group" id="toolFreqGroup" role="radiogroup" aria-required="true">
+              <input type="radio" name="frequency" id="freq_daily" value="daily" class="frequency-option">
+              <label for="freq_daily" class="frequency-label" title="ほぼ毎日使っている">毎日</label>
+
+              <input type="radio" name="frequency" id="freq_weekly" value="weekly" class="frequency-option">
+              <label for="freq_weekly" class="frequency-label" title="週に2〜4回程度">週数回</label>
+
+              <input type="radio" name="frequency" id="freq_sometimes" value="sometimes" class="frequency-option">
+              <label for="freq_sometimes" class="frequency-label" title="月に数回程度">たまに</label>
+
+              <input type="radio" name="frequency" id="freq_rarely" value="rarely" class="frequency-option">
+              <label for="freq_rarely" class="frequency-label" title="月に1回未満・ほぼ使っていない">ほぼ未使用</label>
+            </div>
+            <span class="form-hint">「ほぼ未使用」は無駄認定の対象になります</span>
+            <span class="form-error" id="toolFreqError" role="alert"></span>
+          </div>
+
+          <div class="form-field full-width">
+            <label class="form-label" for="toolMemo">メモ（任意・100文字以内）</label>
+            <textarea
+              id="toolMemo"
+              class="form-textarea"
+              placeholder="例: GPT-4oメイン、記事執筆に使用"
+              maxlength="100"
+            ></textarea>
+          </div>
+
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">
+          <span>+ ツールを追加する</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Category Breakdown -->
+    <section class="category-section" aria-labelledby="categoryTitle">
+      <h2 class="section-title" id="categoryTitle">カテゴリ別内訳</h2>
+      <div class="category-bars" id="categoryBars" aria-live="polite">
+        <div class="category-empty">ツールを追加するとカテゴリ別の内訳が表示されます</div>
+      </div>
+    </section>
+
+    <!-- Waste Diagnosis -->
+    <section class="waste-section" aria-labelledby="wasteTitle">
+      <h2 class="section-title" id="wasteTitle">無駄診断</h2>
+      <div class="waste-alert hidden" id="wasteAlert" role="alert">
+        <span class="waste-icon" aria-hidden="true">&#9888;&#65039;</span>
+        <div class="waste-text-area">
+          <div class="waste-headline" id="wasteHeadline"></div>
+          <div class="waste-detail" id="wasteDetail"></div>
+        </div>
+        <div>
+          <div class="waste-amount-big" id="wasteAmountBig"></div>
+          <div class="summary-sub" id="wasteYearlySub"></div>
+        </div>
+      </div>
+      <div class="waste-no-problem hidden" id="wasteNoProblem" role="status">
+        <span aria-hidden="true">&#10003;</span>
+        全ツールが週次以上で使われています。無駄なし！
+      </div>
+      <div id="wasteEmpty" style="text-align:center; padding: 24px; color: #888888; font-size:14px;">
+        ツールを追加すると無駄診断が始まります
+      </div>
+    </section>
+
+    <!-- Tool List -->
+    <section class="tools-section" aria-labelledby="toolsTitle">
+      <h2 class="section-title" id="toolsTitle">登録済みツール一覧</h2>
+      <div class="tools-list" id="toolsList" aria-live="polite">
+        <div class="tools-empty">
+          <div class="tools-empty-icon" aria-hidden="true">&#128269;</div>
+          <div class="tools-empty-text">
+            まだツールが登録されていません。<br>
+            上のフォームから追加するか、プリセットを使ってみてください。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Share Section -->
+    <section class="share-section" aria-labelledby="shareTitle">
+      <h2 class="section-title" id="shareTitle">診断結果をシェア</h2>
+      <p style="font-size:13px; color:#888888; margin-bottom:16px;">
+        診断結果をSNSでシェアしよう。「月○万円払ってた」と投稿すると反応が来ます。
+      </p>
+      <div class="share-buttons">
+        <button class="btn-share btn-share-image" id="btnDownloadImage" type="button">
+          &#128247; 画像をダウンロード
+        </button>
+        <button class="btn-share btn-share-x" id="btnPostX" type="button">
+          ✕ Xに投稿
+        </button>
+        <button class="btn-share btn-copy-text" id="btnCopyText" type="button">
+          &#128203; 投稿文をコピー
+        </button>
+      </div>
+    </section>
+
+    <!-- Reset -->
+    <div class="reset-section">
+      <button class="btn-reset" id="btnReset" type="button">
+        全データをリセット
+      </button>
+    </div>
+
+  </div><!-- /container -->
+</main>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-links">
+      <a href="https://x.com/techio_code" target="_blank" rel="noopener noreferrer" class="footer-link">@techio_code</a>
+      <a href="https://note.com/techio_note" target="_blank" rel="noopener noreferrer" class="footer-link">note記事</a>
+      <a href="https://techio-code.github.io/techio-portfolio/" target="_blank" rel="noopener noreferrer" class="footer-link">ポートフォリオ</a>
+    </div>
+    <div class="footer-credit">
+      AI Tool Cost Manager &copy; チームてちお / 複数のAIツール費用を一覧化・診断する無料ツール
+    </div>
+  </div>
+</footer>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 class="modal-title" id="modalTitle">ツールを編集</h3>
+    <form id="editForm" novalidate>
+      <input type="hidden" id="editId">
+      <div style="display:flex; flex-direction:column; gap:16px;">
+
+        <div class="form-field">
+          <label class="form-label" for="editName">ツール名<span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="editName" class="form-input" maxlength="50" autocomplete="off" aria-required="true">
+          <span class="form-error" id="editNameError" role="alert"></span>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editPrice">月額料金（円）<span class="required" aria-hidden="true">*</span></label>
+          <input type="number" id="editPrice" class="form-input" min="0" max="999999" inputmode="numeric" aria-required="true">
+          <span class="form-error" id="editPriceError" role="alert"></span>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editCategory">カテゴリ<span class="required" aria-hidden="true">*</span></label>
+          <select id="editCategory" class="form-select" aria-required="true">
+            <option value="llm">LLM / チャット</option>
+            <option value="image">画像生成</option>
+            <option value="video">動画・音声</option>
+            <option value="code">コーディング</option>
+            <option value="productivity">生産性・その他</option>
+          </select>
+          <span class="form-error" id="editCategoryError" role="alert"></span>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label">使用頻度<span class="required" aria-hidden="true">*</span></label>
+          <div class="frequency-group" role="radiogroup">
+            <input type="radio" name="editFrequency" id="editFreq_daily" value="daily" class="frequency-option">
+            <label for="editFreq_daily" class="frequency-label">毎日</label>
+
+            <input type="radio" name="editFrequency" id="editFreq_weekly" value="weekly" class="frequency-option">
+            <label for="editFreq_weekly" class="frequency-label">週数回</label>
+
+            <input type="radio" name="editFrequency" id="editFreq_sometimes" value="sometimes" class="frequency-option">
+            <label for="editFreq_sometimes" class="frequency-label">たまに</label>
+
+            <input type="radio" name="editFrequency" id="editFreq_rarely" value="rarely" class="frequency-option">
+            <label for="editFreq_rarely" class="frequency-label">ほぼ未使用</label>
+          </div>
+          <span class="form-error" id="editFreqError" role="alert"></span>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editMemo">メモ（任意）</label>
+          <textarea id="editMemo" class="form-textarea" maxlength="100" style="min-height:64px;"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="btnCancelEdit">キャンセル</button>
+        <button type="submit" class="btn-save">保存する</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Copy Toast -->
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite"></div>
+
+<!-- Hidden Canvas for share image -->
+<canvas id="shareCanvas" width="1200" height="630" aria-hidden="true"></canvas>
+
+<script>
+/* ===================================================
+   AI Tool Cost Manager — Main Script
+   仕様書: drafts/spec-ai-tool-cost-manager.md
+   データ: localStorage キー ai_cost_manager_v1
+=================================================== */
+
+'use strict';
+
+// ---- Constants ----
+const STORAGE_KEY = 'ai_cost_manager_v1';
+const MAX_TOOLS = 30;
+const WARN_THRESHOLD = 30000;
+
+const CATEGORIES = {
+  llm:          { name: 'LLM / チャット', color: '#6C63FF' },
+  image:        { name: '画像生成',       color: '#FBA32A' },
+  video:        { name: '動画・音声',     color: '#00D4AA' },
+  code:         { name: 'コーディング',   color: '#5B9BD5' },
+  productivity: { name: '生産性・その他', color: '#888888' }
+};
+
+const FREQUENCY_LABELS = {
+  daily:     '毎日',
+  weekly:    '週数回',
+  sometimes: 'たまに',
+  rarely:    'ほぼ未使用'
+};
+
+const PRESETS = [
+  { name: 'ChatGPT Plus',    monthlyPrice: 3000,  category: 'llm',          frequency: 'daily' },
+  { name: 'Claude Pro',      monthlyPrice: 3400,  category: 'llm',          frequency: 'daily' },
+  { name: 'Midjourney',      monthlyPrice: 3000,  category: 'image',        frequency: 'weekly' },
+  { name: 'Notion AI',       monthlyPrice: 1500,  category: 'productivity', frequency: 'daily' },
+  { name: 'GitHub Copilot',  monthlyPrice: 1000,  category: 'code',         frequency: 'daily' }
+];
+
+// ---- State ----
+let tools = [];
+let editingId = null;
+
+// ---- UUID ----
+function generateId() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+// ---- Sanitize ----
+function sanitize(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+// ---- Storage ----
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.tools)) return data.tools;
+    return [];
+  } catch (_e) {
+    return [];
+  }
+}
+
+function saveToStorage() {
+  try {
+    // Preserve original createdAt if it exists
+    let createdAt = new Date().toISOString();
+    try {
+      const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (existing.createdAt) createdAt = existing.createdAt;
+    } catch (_e) { /* ignore */ }
+
+    const data = {
+      tools,
+      createdAt,
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    showSaveIndicator();
+  } catch (e) {
+    if (e.name === 'QuotaExceededError') {
+      showToast('ストレージの空き容量が不足しています。不要なツールを削除してください。');
+    }
+  }
+}
+
+// ---- Calculations ----
+function calcStats() {
+  const total = tools.reduce((s, t) => s + t.monthlyPrice, 0);
+  const yearly = total * 12;
+  const perDay = Math.round(total / 30);
+  const wasteful = tools.filter(t => t.frequency === 'rarely');
+  const waste = wasteful.reduce((s, t) => s + t.monthlyPrice, 0);
+
+  const byCategory = {};
+  for (const key of Object.keys(CATEGORIES)) {
+    byCategory[key] = tools
+      .filter(t => t.category === key)
+      .reduce((s, t) => s + t.monthlyPrice, 0);
+  }
+
+  return { total, yearly, perDay, waste, wasteYearly: waste * 12, wastefulCount: wasteful.length, byCategory };
+}
+
+// ---- Format ----
+function formatYen(n) {
+  return '¥' + n.toLocaleString('ja-JP');
+}
+
+// ---- Render ----
+function render() {
+  const stats = calcStats();
+  renderSummary(stats);
+  renderWarningBanner(stats);
+  renderCategoryBars(stats);
+  renderWaste(stats);
+  renderTools();
+  renderPresets();
+}
+
+function renderSummary(stats) {
+  const elMonthly = document.getElementById('totalMonthly');
+  const elYearly  = document.getElementById('totalYearly');
+  const elCount   = document.getElementById('toolCount');
+  const elWaste   = document.getElementById('wasteSummary');
+  const elPerDay  = document.getElementById('perDayCost');
+
+  animateValue(elMonthly, stats.total, formatYen);
+  animateValue(elYearly,  stats.yearly, formatYen);
+  elCount.textContent = tools.length + '本';
+  animateValue(elWaste, stats.waste, formatYen);
+  elPerDay.textContent = '1日あたり ' + formatYen(stats.perDay);
+}
+
+function animateValue(el, value, formatter) {
+  el.style.transition = 'transform 0.15s ease, opacity 0.15s ease';
+  el.style.transform = 'scale(1.05)';
+  el.style.opacity = '0.7';
+  setTimeout(() => {
+    el.textContent = formatter(value);
+    el.style.transform = 'scale(1)';
+    el.style.opacity = '1';
+  }, 100);
+}
+
+function renderWarningBanner(stats) {
+  const banner = document.getElementById('warningBanner');
+  const wasteEl = document.getElementById('warningWasteAmount');
+  if (stats.total >= WARN_THRESHOLD) {
+    wasteEl.textContent = formatYen(stats.waste);
+    banner.classList.add('visible');
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
+function renderCategoryBars(stats) {
+  const container = document.getElementById('categoryBars');
+  if (tools.length === 0) {
+    container.innerHTML = '<div class="category-empty">ツールを追加するとカテゴリ別の内訳が表示されます</div>';
+    return;
+  }
+
+  const activeCats = Object.entries(stats.byCategory).filter(([, v]) => v > 0);
+  if (activeCats.length === 0) {
+    container.innerHTML = '<div class="category-empty">集計データなし</div>';
+    return;
+  }
+
+  const maxVal = Math.max(...activeCats.map(([, v]) => v));
+  let html = '';
+  for (const [key, val] of activeCats) {
+    const cat = CATEGORIES[key];
+    const pct = stats.total > 0 ? Math.round(val / stats.total * 100) : 0;
+    const barWidth = maxVal > 0 ? Math.round(val / maxVal * 100) : 0;
+    html += `
+      <div class="category-row">
+        <div class="category-name">
+          <span class="cat-dot" style="background:${cat.color};"></span>
+          <span>${sanitize(cat.name)}</span>
+        </div>
+        <div class="category-bar-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${cat.name} ${pct}%">
+          <div class="category-bar-fill" style="background:${cat.color};" data-width="${barWidth}"></div>
+        </div>
+        <div class="category-amount">${formatYen(val)}<br><small style="font-size:11px;color:#888;">${pct}%</small></div>
+      </div>
+    `;
+  }
+  container.innerHTML = html;
+
+  // Animate bars
+  requestAnimationFrame(() => {
+    container.querySelectorAll('.category-bar-fill').forEach(el => {
+      const w = el.getAttribute('data-width');
+      el.style.width = w + '%';
+    });
+  });
+}
+
+function renderWaste(stats) {
+  const alertEl    = document.getElementById('wasteAlert');
+  const noProbEl   = document.getElementById('wasteNoProblem');
+  const emptyEl    = document.getElementById('wasteEmpty');
+  const headlineEl = document.getElementById('wasteHeadline');
+  const detailEl   = document.getElementById('wasteDetail');
+  const amountEl   = document.getElementById('wasteAmountBig');
+  const yearlyEl   = document.getElementById('wasteYearlySub');
+
+  if (tools.length === 0) {
+    alertEl.classList.add('hidden');
+    noProbEl.classList.add('hidden');
+    emptyEl.style.display = 'block';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+
+  if (stats.waste > 0) {
+    const wasteRatio = stats.total > 0 ? Math.round(stats.waste / stats.total * 100) : 0;
+    headlineEl.textContent = `月額の ${wasteRatio}% が「ほぼ未使用」のツールです`;
+    detailEl.textContent = `${stats.wastefulCount}本のツールが使われていません。解約すると年間 ${formatYen(stats.wasteYearly)} の節約になります。`;
+    amountEl.textContent = formatYen(stats.waste);
+    yearlyEl.textContent = '年換算 ' + formatYen(stats.wasteYearly);
+    alertEl.classList.remove('hidden');
+    noProbEl.classList.add('hidden');
+  } else {
+    alertEl.classList.add('hidden');
+    noProbEl.classList.remove('hidden');
+  }
+}
+
+function renderTools() {
+  const container = document.getElementById('toolsList');
+  if (tools.length === 0) {
+    container.innerHTML = `
+      <div class="tools-empty">
+        <div class="tools-empty-icon" aria-hidden="true">&#128269;</div>
+        <div class="tools-empty-text">
+          まだツールが登録されていません。<br>
+          上のフォームから追加するか、プリセットを使ってみてください。
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Sort: waste first, then by price desc
+  const sorted = [...tools].sort((a, b) => {
+    if (a.frequency === 'rarely' && b.frequency !== 'rarely') return -1;
+    if (a.frequency !== 'rarely' && b.frequency === 'rarely') return 1;
+    return b.monthlyPrice - a.monthlyPrice;
+  });
+
+  container.innerHTML = sorted.map(tool => {
+    const cat = CATEGORIES[tool.category] || CATEGORIES.productivity;
+    const freqLabel = FREQUENCY_LABELS[tool.frequency] || tool.frequency;
+    const isWaste = tool.frequency === 'rarely';
+    const memoHtml = tool.memo ? `<div class="tool-memo">${sanitize(tool.memo)}</div>` : '';
+    return `
+      <article class="tool-card${isWaste ? ' waste' : ''}" data-id="${tool.id}">
+        <div class="tool-info">
+          <div class="tool-name-row">
+            <span class="tool-name">${sanitize(tool.name)}</span>
+            <span class="badge badge-cat" style="background:${cat.color};" aria-label="カテゴリ: ${cat.name}">${sanitize(cat.name)}</span>
+            <span class="badge badge-freq ${tool.frequency}" aria-label="使用頻度: ${freqLabel}">${freqLabel}</span>
+          </div>
+          ${memoHtml}
+          <div class="tool-actions">
+            <button class="btn-edit" data-id="${tool.id}" aria-label="${sanitize(tool.name)}を編集">編集</button>
+            <button class="btn-delete" data-id="${tool.id}" aria-label="${sanitize(tool.name)}を削除">削除</button>
+          </div>
+        </div>
+        <div class="tool-price-area">
+          <div class="tool-price">${formatYen(tool.monthlyPrice)}</div>
+          <div class="tool-price-sub">/月</div>
+          <div class="tool-price-sub" style="margin-top:2px;">${formatYen(tool.monthlyPrice * 12)}/年</div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderPresets() {
+  const container = document.getElementById('presetList');
+  const existingNames = tools.map(t => t.name.toLowerCase());
+  container.innerHTML = PRESETS.map(p => {
+    const added = existingNames.includes(p.name.toLowerCase());
+    return `
+      <button
+        class="preset-btn${added ? ' added' : ''}"
+        data-preset="${sanitize(p.name)}"
+        type="button"
+        ${added ? 'aria-pressed="true" aria-label="' + sanitize(p.name) + ' 登録済み"' : 'aria-label="' + sanitize(p.name) + ' ' + formatYen(p.monthlyPrice) + '/月 を追加"'}
+        role="listitem"
+      >
+        ${sanitize(p.name)}
+        <span class="preset-price">${formatYen(p.monthlyPrice)}/月</span>
+        ${added ? '<span aria-hidden="true"> ✓</span>' : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+// ---- Validation ----
+function validateToolInput(name, priceRaw, category, frequency, nameErrId, priceErrId, catErrId, freqErrId) {
+  let valid = true;
+
+  const nameEl  = document.getElementById(nameErrId);
+  const priceEl = document.getElementById(priceErrId);
+  const catEl   = document.getElementById(catErrId);
+  const freqEl  = document.getElementById(freqErrId);
+
+  // Name
+  const cleanName = name.trim();
+  if (!cleanName) {
+    nameEl.textContent = 'ツール名を入力してください';
+    nameEl.classList.add('visible');
+    valid = false;
+  } else if (cleanName.length > 50) {
+    nameEl.textContent = '50文字以内で入力してください';
+    nameEl.classList.add('visible');
+    valid = false;
+  } else {
+    nameEl.textContent = '';
+    nameEl.classList.remove('visible');
+  }
+
+  // Price
+  const price = parseInt(priceRaw, 10);
+  if (priceRaw === '' || priceRaw === null || priceRaw === undefined) {
+    priceEl.textContent = '月額料金を入力してください';
+    priceEl.classList.add('visible');
+    valid = false;
+  } else if (isNaN(price) || price < 0) {
+    priceEl.textContent = '0以上の数値を入力してください';
+    priceEl.classList.add('visible');
+    valid = false;
+  } else if (price > 999999) {
+    priceEl.textContent = '999,999円以内で入力してください';
+    priceEl.classList.add('visible');
+    valid = false;
+  } else {
+    priceEl.textContent = '';
+    priceEl.classList.remove('visible');
+  }
+
+  // Category
+  if (!category) {
+    catEl.textContent = 'カテゴリを選択してください';
+    catEl.classList.add('visible');
+    valid = false;
+  } else {
+    catEl.textContent = '';
+    catEl.classList.remove('visible');
+  }
+
+  // Frequency
+  if (!frequency) {
+    freqEl.textContent = '使用頻度を選択してください';
+    freqEl.classList.add('visible');
+    valid = false;
+  } else {
+    freqEl.textContent = '';
+    freqEl.classList.remove('visible');
+  }
+
+  return { valid, cleanName, price };
+}
+
+// ---- Form Submit ----
+document.getElementById('toolForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (tools.length >= MAX_TOOLS) {
+    showToast(`登録できるツールは最大${MAX_TOOLS}本です`);
+    return;
+  }
+
+  const nameVal  = document.getElementById('toolName').value;
+  const priceVal = document.getElementById('toolPrice').value;
+  const catVal   = document.getElementById('toolCategory').value;
+  const freqVal  = (document.querySelector('input[name="frequency"]:checked') || {}).value || '';
+
+  const { valid, cleanName, price } = validateToolInput(
+    nameVal, priceVal, catVal, freqVal,
+    'toolNameError', 'toolPriceError', 'toolCategoryError', 'toolFreqError'
+  );
+  if (!valid) return;
+
+  const memo = document.getElementById('toolMemo').value.trim().slice(0, 100);
+
+  tools.push({
+    id: generateId(),
+    name: cleanName,
+    monthlyPrice: price,
+    category: catVal,
+    frequency: freqVal,
+    memo,
+    addedAt: new Date().toISOString()
+  });
+
+  saveToStorage();
+  render();
+  resetForm();
+  showToast(`${cleanName} を追加しました`);
+});
+
+function resetForm() {
+  document.getElementById('toolName').value = '';
+  document.getElementById('toolPrice').value = '';
+  document.getElementById('toolCategory').value = '';
+  document.querySelectorAll('input[name="frequency"]').forEach(r => r.checked = false);
+  document.getElementById('toolMemo').value = '';
+  // Clear errors
+  ['toolNameError', 'toolPriceError', 'toolCategoryError', 'toolFreqError'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = ''; el.classList.remove('visible'); }
+  });
+}
+
+// ---- Preset Buttons ----
+document.getElementById('presetList').addEventListener('click', e => {
+  const btn = e.target.closest('.preset-btn');
+  if (!btn) return;
+  const presetName = btn.getAttribute('data-preset');
+  const preset = PRESETS.find(p => p.name === presetName);
+  if (!preset) return;
+
+  const already = tools.some(t => t.name.toLowerCase() === preset.name.toLowerCase());
+  if (already) {
+    showToast(`${preset.name} は既に登録済みです`);
+    return;
+  }
+  if (tools.length >= MAX_TOOLS) {
+    showToast(`登録できるツールは最大${MAX_TOOLS}本です`);
+    return;
+  }
+
+  tools.push({
+    id: generateId(),
+    name: preset.name,
+    monthlyPrice: preset.monthlyPrice,
+    category: preset.category,
+    frequency: preset.frequency,
+    memo: '',
+    addedAt: new Date().toISOString()
+  });
+
+  saveToStorage();
+  render();
+  showToast(`${preset.name} を追加しました（料金は編集できます）`);
+});
+
+// ---- Delete / Edit ----
+document.getElementById('toolsList').addEventListener('click', e => {
+  const delBtn  = e.target.closest('.btn-delete');
+  const editBtn = e.target.closest('.btn-edit');
+
+  if (delBtn) {
+    const id = delBtn.getAttribute('data-id');
+    const tool = tools.find(t => t.id === id);
+    if (!tool) return;
+    if (!confirm(`「${tool.name}」を削除しますか？`)) return;
+    tools = tools.filter(t => t.id !== id);
+    saveToStorage();
+    render();
+    showToast(`${tool.name} を削除しました`);
+  }
+
+  if (editBtn) {
+    const id = editBtn.getAttribute('data-id');
+    openEditModal(id);
+  }
+});
+
+// ---- Edit Modal ----
+function openEditModal(id) {
+  const tool = tools.find(t => t.id === id);
+  if (!tool) return;
+  editingId = id;
+
+  document.getElementById('editId').value = id;
+  document.getElementById('editName').value = tool.name;
+  document.getElementById('editPrice').value = tool.monthlyPrice;
+  document.getElementById('editCategory').value = tool.category;
+  document.getElementById('editMemo').value = tool.memo || '';
+
+  const freqRadio = document.getElementById('editFreq_' + tool.frequency);
+  if (freqRadio) freqRadio.checked = true;
+
+  // Clear errors
+  ['editNameError', 'editPriceError'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = ''; el.classList.remove('visible'); }
+  });
+
+  document.getElementById('editModal').classList.add('visible');
+  document.getElementById('editName').focus();
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('visible');
+  editingId = null;
+}
+
+document.getElementById('btnCancelEdit').addEventListener('click', closeEditModal);
+
+document.getElementById('editModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('editModal')) closeEditModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeEditModal();
+});
+
+document.getElementById('editForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!editingId) return;
+
+  const nameVal  = document.getElementById('editName').value;
+  const priceVal = document.getElementById('editPrice').value;
+  const catVal   = document.getElementById('editCategory').value;
+  const freqVal  = (document.querySelector('input[name="editFrequency"]:checked') || {}).value || '';
+
+  const { valid, cleanName, price } = validateToolInput(
+    nameVal, priceVal, catVal, freqVal,
+    'editNameError', 'editPriceError', 'editCategoryError', 'editFreqError'
+  );
+
+  if (!valid) return;
+
+  const memo = document.getElementById('editMemo').value.trim().slice(0, 100);
+  const idx = tools.findIndex(t => t.id === editingId);
+  if (idx === -1) return;
+
+  tools[idx] = { ...tools[idx], name: cleanName, monthlyPrice: price, category: catVal, frequency: freqVal, memo };
+
+  saveToStorage();
+  closeEditModal();
+  render();
+  showToast(`${cleanName} を更新しました`);
+});
+
+// ---- Reset ----
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('全てのデータを削除しますか？この操作は元に戻せません。')) return;
+  tools = [];
+  localStorage.removeItem(STORAGE_KEY);
+  render();
+  showToast('全データをリセットしました');
+});
+
+// ---- Share / Canvas ----
+function buildShareText() {
+  const stats = calcStats();
+  const lines = [
+    `AIツールに月${formatYen(stats.total)}払ってることが判明した。`,
+    `年換算 ${formatYen(stats.yearly)}...`
+  ];
+  if (stats.waste > 0) {
+    lines.push(`そのうち ${formatYen(stats.waste)}（${Math.round(stats.waste / stats.total * 100)}%）は「ほぼ未使用」と診断。`);
+  }
+  lines.push('無料で診断できるよ → https://techio-code.github.io/ai-cost-manager/');
+  return lines.join('\n');
+}
+
+function generateShareImage() {
+  const canvas = document.getElementById('shareCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = 1200, h = 630;
+  const stats = calcStats();
+
+  // Background
+  ctx.fillStyle = '#0a0a0a';
+  ctx.fillRect(0, 0, w, h);
+
+  // Accent bar
+  ctx.fillStyle = '#6C63FF';
+  ctx.fillRect(0, 0, w, 6);
+
+  // Header text
+  ctx.fillStyle = '#888888';
+  ctx.font = '500 28px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('あなたのAI費用診断結果', 80, 80);
+
+  // Main amount
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 100px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(formatYen(stats.total), w / 2, 210);
+
+  ctx.fillStyle = '#888888';
+  ctx.font = '400 32px "Noto Sans JP", sans-serif';
+  ctx.fillText('/月  (' + formatYen(stats.yearly) + '/年)', w / 2, 265);
+
+  // Divider
+  ctx.fillStyle = '#333333';
+  ctx.fillRect(80, 300, w - 160, 1);
+
+  // Stats row
+  const statsData = [
+    { label: 'ツール数', value: tools.length + '本' },
+    { label: '1日あたり', value: formatYen(stats.perDay) },
+    { label: '無駄認定', value: formatYen(stats.waste) }
+  ];
+  statsData.forEach((s, i) => {
+    const x = 240 + i * 280;
+    ctx.fillStyle = '#888888';
+    ctx.font = '400 22px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(s.label, x, 360);
+
+    ctx.fillStyle = s.label === '無駄認定' && stats.waste > 0 ? '#FF5252' : '#ffffff';
+    ctx.font = '700 44px "Noto Sans JP", sans-serif';
+    ctx.fillText(s.value, x, 420);
+  });
+
+  // Category bar (stacked)
+  if (tools.length > 0) {
+    const catEntries = Object.entries(stats.byCategory).filter(([, v]) => v > 0);
+    const barX = 80, barY = 480, barW = w - 160, barH = 30;
+    let cx = barX;
+    catEntries.forEach(([key, val]) => {
+      const segW = stats.total > 0 ? Math.round(val / stats.total * barW) : 0;
+      if (segW <= 0) return;
+      ctx.fillStyle = CATEGORIES[key].color;
+      ctx.fillRect(cx, barY, segW, barH);
+      cx += segW;
+    });
+  }
+
+  // Waste highlight
+  if (stats.waste > 0) {
+    ctx.fillStyle = 'rgba(255, 82, 82, 0.15)';
+    ctx.beginPath();
+    // roundRect polyfill: draw rect with rounded corners manually if unsupported
+    const rx = 80, ry = 530, rw = 500, rh = 70, rr = 8;
+    ctx.moveTo(rx + rr, ry);
+    ctx.lineTo(rx + rw - rr, ry);
+    ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rr);
+    ctx.lineTo(rx + rw, ry + rh - rr);
+    ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rr, ry + rh);
+    ctx.lineTo(rx + rr, ry + rh);
+    ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rr);
+    ctx.lineTo(rx, ry + rr);
+    ctx.quadraticCurveTo(rx, ry, rx + rr, ry);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FF5252';
+    ctx.font = '700 26px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('解約すれば年間 ' + formatYen(stats.wasteYearly) + ' の節約', 110, 573);
+  }
+
+  // Footer
+  ctx.fillStyle = '#555555';
+  ctx.font = '400 22px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('@techio_code  |  techio-code.github.io/ai-cost-manager/', w - 80, h - 30);
+
+  return canvas;
+}
+
+document.getElementById('btnDownloadImage').addEventListener('click', () => {
+  if (tools.length === 0) {
+    showToast('ツールを1本以上登録してからシェアできます');
+    return;
+  }
+  try {
+    const canvas = generateShareImage();
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ai-cost-diagnosis.png';
+    a.click();
+    showToast('画像をダウンロードしました');
+  } catch (_e) {
+    // Fallback for environments where Canvas is unavailable
+    showToast('画像の生成に失敗しました。投稿文コピーをご利用ください。');
+  }
+});
+
+document.getElementById('btnPostX').addEventListener('click', () => {
+  if (tools.length === 0) {
+    showToast('ツールを1本以上登録してからシェアできます');
+    return;
+  }
+  const text = buildShareText();
+  const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+  window.open(url, '_blank', 'noopener,noreferrer');
+});
+
+document.getElementById('btnCopyText').addEventListener('click', () => {
+  if (tools.length === 0) {
+    showToast('ツールを1本以上登録してからコピーできます');
+    return;
+  }
+  const text = buildShareText();
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('投稿文をコピーしました！');
+  }).catch(() => {
+    // Fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('投稿文をコピーしました！');
+  });
+});
+
+// ---- Toast / Save Indicator ----
+let toastTimer = null;
+function showToast(message) {
+  const el = document.getElementById('copyToast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+let saveIndicatorTimer = null;
+function showSaveIndicator() {
+  const el = document.getElementById('saveIndicator');
+  el.classList.add('visible');
+  clearTimeout(saveIndicatorTimer);
+  saveIndicatorTimer = setTimeout(() => el.classList.remove('visible'), 2000);
+}
+
+// ---- Init ----
+function init() {
+  tools = loadFromStorage();
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
